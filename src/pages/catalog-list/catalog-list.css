@@ -1,0 +1,21 @@
+.page-catalog-list {
+  min-width: 0;
+}
+
+.page-catalog-list {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .page-catalog-list {
+    gap: 13px;
+  }
+}
+
+.page-catalog-list .table-product > div {
+  min-width: 0;
+}
+.page-catalog-list .responsive-table td b {
+  overflow-wrap: anywhere;
+}

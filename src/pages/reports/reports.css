@@ -1,0 +1,18 @@
+.page-reports {
+  min-width: 0;
+}
+
+.page-reports {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .page-reports {
+    gap: 13px;
+  }
+}
+
+.page-reports .bar-track {
+  min-width: 0;
+}

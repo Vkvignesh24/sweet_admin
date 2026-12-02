@@ -1,0 +1,27 @@
+.page-settings {
+  min-width: 0;
+}
+
+.page-settings {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .page-settings {
+    gap: 13px;
+  }
+}
+
+.page-settings textarea {
+  min-height: 110px;
+}
+
+.page-settings .settings-jump {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.page-settings [id^='settings-'] {
+  scroll-margin-top: 90px;
+}

@@ -1,0 +1,60 @@
+.administrators-page .admin-access-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #d8e5d7;
+  background: #eef5ec;
+  color: #244e31;
+  border-radius: 15px;
+  margin-bottom: 20px;
+}
+.administrators-page .admin-access-note svg {
+  flex: none;
+}
+.administrators-page .admin-access-note p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.administrators-page .admin-access-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.administrators-page h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.administrators-page .admin-account-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #e9ede7;
+  padding: 13px 0;
+}
+.administrators-page .admin-account-row > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.administrators-page .admin-account-row small {
+  display: block;
+}
+.administrators-page .admin-access-success {
+  background: #e8f2e5;
+  color: #24532b;
+  padding: 12px;
+  border-radius: 9px;
+}
+@media (max-width: 850px) {
+  .administrators-page .admin-access-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 420px) {
+  .administrators-page .admin-account-row {
+    flex-wrap: wrap;
+  }
+}

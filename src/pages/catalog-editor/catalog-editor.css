@@ -1,0 +1,72 @@
+.page-catalog-editor {
+  min-width: 0;
+}
+
+.page-catalog-editor {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .page-catalog-editor {
+    gap: 13px;
+  }
+}
+
+.page-catalog-editor .editor-grid > div {
+  min-width: 0;
+}
+.page-catalog-editor .variant-editor {
+  background: #fbfcf9;
+}
+.page-catalog-editor .editor-side {
+  align-self: start;
+}
+.page-catalog-editor .editor-grid .panel h2 {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+}
+.page-catalog-editor .variant-editor {
+  border-radius: 14px;
+  background: #fcfaf5;
+}
+.page-catalog-editor .editor-side > .btn {
+  width: 100%;
+}
+.page-catalog-editor .component-list {
+  background: #fffdf8;
+}
+.page-catalog-editor .editor-side .panel h2 {
+  font-size: 17px;
+}
+.page-catalog-editor .editor-side .error-box {
+  overflow-wrap: anywhere;
+}
+.page-catalog-editor .component .quantity-input {
+  min-width: 54px;
+}
+.page-catalog-editor .component-list:empty::after {
+  content: 'No matching variants';
+  display: block;
+  padding: 18px;
+  color: var(--muted);
+}
+@media (max-width: 480px) {
+  .page-catalog-editor .component {
+    gap: 7px;
+  }
+  .page-catalog-editor .component img {
+    width: 36px;
+    height: 36px;
+  }
+  .page-catalog-editor .component .btn {
+    min-width: 48px;
+    padding-inline: 7px;
+  }
+  .page-catalog-editor .component .icon-btn {
+    min-width: 34px;
+  }
+  .page-catalog-editor .quantity-input {
+    width: 55px;
+  }
+}

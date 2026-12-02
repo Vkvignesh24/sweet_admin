@@ -1,0 +1,21 @@
+.page-inventory {
+  min-width: 0;
+}
+
+.page-inventory {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .page-inventory {
+    gap: 13px;
+  }
+}
+
+.page-inventory .panel {
+  min-width: 0;
+}
+.page-inventory .dash-line {
+  overflow-wrap: anywhere;
+}
