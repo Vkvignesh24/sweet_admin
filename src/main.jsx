@@ -27,7 +27,6 @@ import {
   ShoppingBag,
   Warehouse,
   Users,
-  TicketPercent,
   Star,
   Mail,
   ChartNoAxesCombined,
@@ -67,7 +66,6 @@ const Settings = lazyPage(
     () => import('./pages/settings/settings'),
     'Settings'
   ),
-  Coupons = lazyPage(() => import('./pages/coupons/coupons'), 'Coupons'),
   Records = lazyPage(() => import('./pages/records/records'), 'Records');
 import './base.css';
 import './style.css';
@@ -81,7 +79,7 @@ const groups = [
   ['Catalog', ['categories', 'products', 'combos', 'inventory']],
   [
     'Sales & customers',
-    ['orders', 'customers', 'coupons', 'reviews', 'contacts', 'reports'],
+    ['orders', 'customers', 'reviews', 'contacts', 'reports'],
   ],
   ['Administration', ['settings', 'administrators']],
 ];
@@ -228,7 +226,6 @@ const navItems = [
   [ShoppingBag, 'Orders', 'orders'],
   [Warehouse, 'Inventory', 'inventory'],
   [Users, 'Customers', 'customers'],
-  [TicketPercent, 'Coupons', 'coupons'],
   [Star, 'Reviews', 'reviews'],
   [Mail, 'Enquiries', 'contacts'],
   [ChartNoAxesCombined, 'Reports', 'reports'],
@@ -372,7 +369,6 @@ function App() {
         <Route path="reports" element={<Reports />} />
         <Route path="settings" element={<Settings />} />
         <Route path="administrators" element={<Administrators />} />
-        <Route path="coupons" element={<Coupons />} />
         {['customers', 'contacts', 'reviews'].map((t) => (
           <Route key={t} path={t} element={<Records key={t} type={t} />} />
         ))}

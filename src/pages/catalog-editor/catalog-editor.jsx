@@ -27,13 +27,12 @@ import {
   PageHead,
   Images,
   StatusField,
-  Flags,
   common,
-  freshVariant,
   BaseFields,
   SearchBar,
 } from '../../catalog.jsx';
 import './catalog-editor.css';
+import { ProductForm } from './product-form';
 import { availablePacks } from '../../order-utils.js';
 function EditPageContent({ type }) {
   const { id } = useParams(),
@@ -43,12 +42,20 @@ function EditPageContent({ type }) {
   return (
     <State {...load} retry={load.reload}>
       {load.data && (id === 'new' || initial) ? (
-        <Editor
-          key={type + id}
-          type={type}
-          initial={initial}
-          data={load.data}
-        />
+        type === 'products' ? (
+          <ProductForm
+            key={id}
+            product={initial}
+            categories={load.data.categories}
+          />
+        ) : (
+          <Editor
+            key={type + id}
+            type={type}
+            initial={initial}
+            data={load.data}
+          />
+        )
       ) : (
         <Empty title="Record not found" />
       )}
@@ -63,12 +70,6 @@ function Editor({ type, initial, data }) {
     initial
       ? {
           ...common,
-          ingredients: '',
-          nutrition: '',
-          allergens: '',
-          shelfLife: '',
-          storage: '',
-          label: '',
           ...initial,
           ...(isCombo
             ? {
@@ -80,15 +81,7 @@ function Editor({ type, initial, data }) {
                   quantity: x.quantity,
                 })),
               }
-            : type === 'products'
-              ? {
-                  variants: initial.variants.map((v) => ({
-                    ...v,
-                    price: v.price / 100,
-                    regular: (v.regular ?? v.price) / 100,
-                  })),
-                }
-              : {}),
+            : {}),
         }
       : isCat
         ? {
@@ -96,23 +89,12 @@ function Editor({ type, initial, data }) {
             slug: '',
             description: '',
             image: '',
-            status: 'draft',
+            status: 'active',
             sort: 0,
             home: true,
             navigation: true,
           }
-        : isCombo
-          ? { ...common, sku: '', price: '', parts: [], start: '', end: '' }
-          : {
-              ...common,
-              ingredients: '',
-              nutrition: '',
-              allergens: '',
-              shelfLife: '',
-              storage: '',
-              label: '',
-              variants: [],
-            }
+        : { ...common, sku: '', price: '', parts: [], start: '', end: '' }
   );
   const [busy, setBusy] = useState(false),
     [err, setErr] = useState(''),
@@ -159,14 +141,6 @@ function Editor({ type, initial, data }) {
       );
       return;
     }
-    if (
-      !isCat &&
-      !isCombo &&
-      form.variants.some((v) => paise(v.regular || v.price) < paise(v.price))
-    ) {
-      setErr('Regular price must be at least the selling price.');
-      return;
-    }
     setBusy(true);
     try {
       let body = { ...form };
@@ -177,17 +151,6 @@ function Editor({ type, initial, data }) {
           parts: form.parts.map((p) => ({
             variant: p.variant,
             quantity: Number(p.quantity),
-          })),
-        };
-      else if (!isCat)
-        body = {
-          ...body,
-          variants: form.variants.map((v) => ({
-            ...v,
-            price: paise(v.price),
-            regular: paise(v.regular || v.price),
-            stock: Number(v.stock),
-            threshold: Number(v.threshold),
           })),
         };
       else body.sort = Number(body.sort);
@@ -202,11 +165,6 @@ function Editor({ type, initial, data }) {
       setBusy(false);
     }
   }
-  const variantUpdate = (i, k, v) =>
-    update(
-      'variants',
-      form.variants.map((x, j) => (i === j ? { ...x, [k]: v } : x))
-    );
   return (
     <>
       <Link className="back" to={'/admin/' + type}>
@@ -214,7 +172,6 @@ function Editor({ type, initial, data }) {
       </Link>
       <PageHead
         title={`${initial ? 'Edit' : 'Create'} ${isCat ? 'category' : isCombo ? 'combo pack' : 'product'}`}
-        description="Update catalog information and publish when ready."
       />
       <form onSubmit={submit} className="editor-grid">
         <div className="stack">
@@ -229,26 +186,31 @@ function Editor({ type, initial, data }) {
                     value={form.name}
                     onChange={(e) => update('name', e.target.value)}
                   />
-                  <Field
-                    label="URL slug"
-                    value={form.slug}
-                    onChange={(e) => update('slug', e.target.value)}
-                  />
-                  <Field
-                    label="Display order"
-                    type="number"
-                    min="0"
-                    value={form.sort}
-                    onChange={(e) => update('sort', e.target.value)}
-                  />
-                  <div className="full">
-                    <Field label="Description">
-                      <textarea
-                        value={form.description}
-                        onChange={(e) => update('description', e.target.value)}
-                      />
-                    </Field>
-                  </div>
+                  <details className="full">
+                    <summary>Category settings</summary>{' '}
+                    <Field
+                      label="URL slug"
+                      value={form.slug}
+                      onChange={(e) => update('slug', e.target.value)}
+                    />
+                    <Field
+                      label="Display order"
+                      type="number"
+                      min="0"
+                      value={form.sort}
+                      onChange={(e) => update('sort', e.target.value)}
+                    />
+                    <div className="full">
+                      <Field label="Description">
+                        <textarea
+                          value={form.description}
+                          onChange={(e) =>
+                            update('description', e.target.value)
+                          }
+                        />
+                      </Field>
+                    </div>
+                  </details>
                 </>
               ) : (
                 <BaseFields
@@ -259,126 +221,11 @@ function Editor({ type, initial, data }) {
               )}
             </div>
           </section>
-          {!isCat && !isCombo && (
-            <>
-              <section className="panel stack">
-                <div className="row between">
-                  <h2>Variants & pricing</h2>
-                  <button
-                    type="button"
-                    className="btn outline small"
-                    onClick={() =>
-                      update('variants', [...form.variants, freshVariant()])
-                    }
-                  >
-                    <Plus size={15} /> Add variant
-                  </button>
-                </div>
-                {!form.variants.length && (
-                  <div className="notice">
-                    This product is visible without a price. Select Add variant
-                    to enter its pack size, price and available stock. You can
-                    save images and descriptions first.
-                  </div>
-                )}
-                {form.variants.map((v, i) => (
-                  <div className="variant-editor" key={v._id || i}>
-                    <div className="row between">
-                      <b>Variant {i + 1}</b>
-                      {!v._id && (
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          aria-label="Remove variant"
-                          onClick={() =>
-                            update(
-                              'variants',
-                              form.variants.filter((_, j) => j !== i)
-                            )
-                          }
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      )}
-                    </div>
-                    <div className="form-grid">
-                      {[
-                        ['sku', 'SKU (auto-generated if blank)', 'text'],
-                        ['weight', 'Weight / size', 'text'],
-                        ['price', 'Selling price (₹)', 'number'],
-                        ['regular', 'Regular price (₹)', 'number'],
-                        ['stock', 'Stock', 'number'],
-                        ['threshold', 'Low stock threshold', 'number'],
-                      ].map(([k, l, t]) => (
-                        <Field
-                          key={k}
-                          label={l}
-                          value={v[k]}
-                          type={t}
-                          min={
-                            t === 'number'
-                              ? k === 'price'
-                                ? '.01'
-                                : '0'
-                              : undefined
-                          }
-                          step={['price', 'regular'].includes(k) ? '.01' : '1'}
-                          required={!['regular', 'sku'].includes(k)}
-                          disabled={k === 'stock' && !!v._id}
-                          onChange={(e) => variantUpdate(i, k, e.target.value)}
-                        />
-                      ))}
-                    </div>
-                    {v._id && (
-                      <small>
-                        Use Inventory to adjust existing stock safely.
-                      </small>
-                    )}
-                    <label className="row">
-                      <input
-                        type="checkbox"
-                        checked={v.active}
-                        onChange={(e) =>
-                          variantUpdate(i, 'active', e.target.checked)
-                        }
-                      />{' '}
-                      Variant is active
-                    </label>
-                  </div>
-                ))}
-              </section>
-              <section className="panel stack">
-                <h2>Food information</h2>
-                <p>
-                  Enter verified ingredients, allergens and shelf-life
-                  information before publishing.
-                </p>
-                {[
-                  ['ingredients', 'Ingredients'],
-                  ['nutrition', 'Nutritional information'],
-                  ['allergens', 'Allergens'],
-                  ['shelfLife', 'Shelf life'],
-                  ['storage', 'Storage instructions'],
-                  ['label', 'Food label / registration information'],
-                ].map(([k, l]) => (
-                  <Field key={k} label={l}>
-                    <textarea
-                      value={form[k] || ''}
-                      onChange={(e) => update(k, e.target.value)}
-                    />
-                  </Field>
-                ))}
-              </section>
-            </>
-          )}
           {isCombo && (
             <>
               <section className="panel stack">
                 <h2>Choose included products</h2>
-                <p>
-                  Select variants across any categories. Stock is shared with
-                  individual sales.
-                </p>
+                <p>Choose at least two packs.</p>
                 <SearchBar value={search} onChange={setSearch}>
                   <select
                     value={filter}
@@ -485,12 +332,6 @@ function Editor({ type, initial, data }) {
                 <h2>Combo pricing</h2>
                 <div className="form-grid">
                   <Field
-                    label="Combo SKU *"
-                    required
-                    value={form.sku}
-                    onChange={(e) => update('sku', e.target.value)}
-                  />
-                  <Field
                     label="Combo selling price (₹) *"
                     type="number"
                     min=".01"
@@ -499,18 +340,21 @@ function Editor({ type, initial, data }) {
                     value={form.price}
                     onChange={(e) => update('price', e.target.value)}
                   />
-                  <Field
-                    label="Offer starts (optional)"
-                    type="date"
-                    value={form.start}
-                    onChange={(e) => update('start', e.target.value)}
-                  />
-                  <Field
-                    label="Offer ends (optional)"
-                    type="date"
-                    value={form.end}
-                    onChange={(e) => update('end', e.target.value)}
-                  />
+                  <details>
+                    <summary>Offer dates (optional)</summary>{' '}
+                    <Field
+                      label="Offer starts (optional)"
+                      type="date"
+                      value={form.start}
+                      onChange={(e) => update('start', e.target.value)}
+                    />
+                    <Field
+                      label="Offer ends (optional)"
+                      type="date"
+                      value={form.end}
+                      onChange={(e) => update('end', e.target.value)}
+                    />
+                  </details>
                 </div>
                 <div className="summary-box stack">
                   <div className="row between">
@@ -567,9 +411,7 @@ function Editor({ type, initial, data }) {
                   </label>
                 ))}
               </>
-            ) : (
-              <Flags form={form} update={update} />
-            )}
+            ) : null}
           </section>
           {err && (
             <div className="error-box" role="alert">

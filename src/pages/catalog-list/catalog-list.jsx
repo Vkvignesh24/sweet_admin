@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -25,6 +25,7 @@ import { prepareImage } from '../../image-upload';
 import { useCatalog, PageHead, SearchBar } from '../../catalog.jsx';
 import './catalog-list.css';
 function CatalogListContent({ type = 'products' }) {
+  const { state } = useLocation();
   const load = useCatalog(),
     [q, setQ] = useState(''),
     [status, setStatus] = useState(''),
@@ -33,7 +34,7 @@ function CatalogListContent({ type = 'products' }) {
   const data = load.data?.[type] || [],
     title =
       type === 'products'
-        ? 'Single products'
+        ? 'Products'
         : type === 'combos'
           ? 'Combo packs'
           : 'Categories',
@@ -46,19 +47,14 @@ function CatalogListContent({ type = 'products' }) {
         (!status || p.status === status) &&
         (!cat || String(p.category) === cat)
     );
+  if (type !== 'categories')
+    items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   const count = Math.ceil(items.length / 10),
     current = Math.min(page, count || 1);
   return (
     <>
       <PageHead
         title={title}
-        description={
-          type === 'combos'
-            ? 'Build curated packs from existing product variants.'
-            : type === 'products'
-              ? 'Manage products, variants, pricing and visibility.'
-              : 'Organize your catalog and storefront navigation.'
-        }
         action={
           <Link className="btn" to={`/admin/${type}/new`}>
             <Plus size={18} />{' '}
@@ -70,6 +66,11 @@ function CatalogListContent({ type = 'products' }) {
           </Link>
         }
       />
+      {state?.savedName && type === 'products' && (
+        <div className="notice" role="status">
+          {state.savedName} saved.
+        </div>
+      )}
       <State {...load} retry={load.reload}>
         <div className="panel stack">
           <SearchBar
@@ -162,13 +163,7 @@ function CatalogListContent({ type = 'products' }) {
                             )}
                           </td>
                           <td data-label="Stock">
-                            {p.stock}
-                            {p.stock === 0 && (
-                              <small className="error-text">
-                                {' '}
-                                · Out of stock
-                              </small>
-                            )}
+                            {p.stock > 0 ? 'Available' : 'Unavailable'}
                           </td>
                         </>
                       )}

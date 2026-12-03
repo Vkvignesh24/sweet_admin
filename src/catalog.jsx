@@ -29,9 +29,8 @@ export function PageHead({ title, description, action }) {
   return (
     <div className="page-head">
       <div>
-        <div className="eyebrow">Store management</div>
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
       {action}
     </div>
@@ -119,7 +118,7 @@ export function Images({ value = [], onChange, multiple = true, onBusy }) {
                 ? 'Replace image'
                 : 'Click to upload image' + (multiple ? 's' : '')}
           </b>
-          <small>JPEG, PNG, WebP · automatic photo optimization</small>
+          <small>JPEG, PNG or WebP</small>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -150,26 +149,6 @@ export function StatusField({ value, onChange }) {
     </Field>
   );
 }
-export function Flags({ form, update }) {
-  return (
-    <div className="stack">
-      {[
-        ['featured', 'Featured on homepage'],
-        ['bestSeller', 'Best seller'],
-        ['newArrival', 'New arrival'],
-      ].map(([k, l]) => (
-        <label className="row" key={k}>
-          <input
-            type="checkbox"
-            checked={!!form[k]}
-            onChange={(e) => update(k, e.target.checked)}
-          />
-          {l}
-        </label>
-      ))}
-    </div>
-  );
-}
 export function SearchBar({ value, onChange, children }) {
   return (
     <div className="toolbar">
@@ -193,20 +172,8 @@ export const common = {
   description: '',
   short: '',
   images: [],
-  status: 'draft',
-  featured: false,
-  bestSeller: false,
-  newArrival: false,
+  status: 'active',
 };
-export const freshVariant = () => ({
-  sku: '',
-  weight: '',
-  price: '',
-  regular: '',
-  stock: 0,
-  threshold: 5,
-  active: true,
-});
 export function BaseFields({ form, update, categories }) {
   return (
     <>
@@ -215,12 +182,6 @@ export function BaseFields({ form, update, categories }) {
         required
         value={form.name}
         onChange={(e) => update('name', e.target.value)}
-      />
-      <Field
-        label="URL slug (optional)"
-        value={form.slug}
-        placeholder="Generated from name"
-        onChange={(e) => update('slug', e.target.value)}
       />
       <Field label="Category *">
         <select
@@ -236,19 +197,6 @@ export function BaseFields({ form, update, categories }) {
           ))}
         </select>
       </Field>
-      <Field
-        label="Short description"
-        value={form.short}
-        onChange={(e) => update('short', e.target.value)}
-      />
-      <div className="full">
-        <Field label="Description">
-          <textarea
-            value={form.description}
-            onChange={(e) => update('description', e.target.value)}
-          />
-        </Field>
-      </div>
     </>
   );
 }

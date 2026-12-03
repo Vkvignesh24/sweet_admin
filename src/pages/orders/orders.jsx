@@ -306,9 +306,11 @@ function OrderModal({ initial: o, close, refresh }) {
         <div className="row between">
           Subtotal <b>{money(o.subtotal)}</b>
         </div>
-        <div className="row between">
-          Discount <b>{money(o.discount)}</b>
-        </div>
+        {o.discount > 0 && (
+          <div className="row between">
+            Discount <b>{money(o.discount)}</b>
+          </div>
+        )}
         <div className="row between">
           Delivery <b>{money(o.shipping)}</b>
         </div>

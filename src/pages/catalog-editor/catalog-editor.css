@@ -70,3 +70,7 @@
     width: 55px;
   }
 }
+.simple-product-form {max-width:760px;width:100%}
+.simple-product-form .pack-add {width:max-content}
+.simple-product-form .upload {min-height:70px}
+@media(max-width:600px){.simple-product-form .form-grid{grid-template-columns:minmax(0,1fr)}}
