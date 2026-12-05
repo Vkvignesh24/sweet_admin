@@ -11,6 +11,10 @@ import {
   CheckCircle,
   Clock,
   Download,
+  MapPin,
+  Phone,
+  FileText,
+  Truck,
   ArrowRight,
 } from 'lucide-react';
 import {
@@ -27,6 +31,8 @@ import {
 import { PageHead, useCatalog } from '../../catalog';
 import { Modal } from '../../operations.jsx';
 import './orders.css';
+import { businessDay, businessDate, addressText, hasGPS, mapsUrl, pendingDelivery, todayOrders } from '../../delivery-utils.js';
+import { downloadOrders, printOrders } from '../../order-export.js';
 import {
   filterOrders,
   orderCounts,
@@ -38,6 +44,7 @@ function OrdersContent() {
     [q, setQ] = useState(''),
     [from, setFrom] = useState(''),
     [to, setTo] = useState(''),
+    [payment, setPayment] = useState(''),
     [page, setPage] = useState(1);
   const status = params.get('status') || '',
     selected = (load.data || []).find(
@@ -56,8 +63,9 @@ function OrdersContent() {
     next.delete('order');
     setParams(next, { replace: true });
   };
-  const orders = filterOrders(load.data || [], { status, query: q, from, to }),
+  const orders = filterOrders(load.data || [], { status, query: q, from, to, payment }),
     counts = orderCounts(load.data || []);
+  const today = todayOrders(load.data || []), delivery = pendingDelivery(load.data || []);
   const current = Math.min(page, Math.ceil(orders.length / 10) || 1);
   return (
     <>
@@ -67,6 +75,12 @@ function OrdersContent() {
       />
       <State {...load} retry={load.reload}>
         <div className="panel stack">
+          <div className="order-export-tools">
+            <div><b>Daily operations</b><small>Today and delivery queue · India time (IST)</small></div>
+            <button className="btn outline small" disabled={!today.length} onClick={() => downloadOrders(today, 'today')}><Download size={16} /> Today CSV ({today.length})</button>
+            <button className="btn outline small" disabled={!today.length} onClick={() => printOrders(today, `Today’s orders · ${businessDay()}`)}><FileText size={16} /> Today PDF</button>
+            <button className="btn small" disabled={!delivery.length} onClick={() => printOrders(delivery, 'Confirmed orders awaiting delivery')}><Truck size={16} /> Delivery PDF ({delivery.length})</button>
+          </div>
           <div className="order-totals">
             {[
               ['All orders', counts.all],
@@ -98,7 +112,7 @@ function OrdersContent() {
           <div className="toolbar">
             <input
               aria-label="Search orders"
-              placeholder="Search order, customer or phone"
+              placeholder="Search order, phone, name or area"
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
@@ -117,13 +131,23 @@ function OrdersContent() {
             <Field
               label="To"
               type="date"
+              min={from || undefined}
               value={to}
               onChange={(e) => {
                 setTo(e.target.value);
                 setPage(1);
               }}
             />
+            <Field label="Payment"><select value={payment} onChange={e => { setPayment(e.target.value); setPage(1); }}><option value="">All payments</option><option value="PAID">Paid</option><option value="UNPAID">Unpaid</option></select></Field>
           </div>
+          <div className="order-filter-actions">
+            <button className="btn outline small" onClick={() => {setFrom(businessDay());setTo(businessDay());setPage(1);}}>Today</button>
+            <button className="btn outline small" onClick={() => {setQ('');setFrom('');setTo('');setPayment('');setStatus('');setPage(1);}}>Clear filters</button>
+            <span className="grow" />
+            <button className="btn outline small" disabled={!orders.length} onClick={() => downloadOrders(orders, 'filtered')}><Download size={15}/> Export filtered CSV</button>
+            <button className="btn outline small" disabled={!orders.length} onClick={() => printOrders(orders, 'Filtered orders')}><FileText size={15}/> Export filtered PDF</button>
+          </div>
+          {from && to && from > to && <p className="error-box">Choose an end date on or after the start date.</p>}
           {orders.length ? (
             <div className="responsive-table">
               <table>
@@ -131,7 +155,8 @@ function OrdersContent() {
                   <tr>
                     {[
                       'Order',
-                      'Customer',
+                      'Customer / mobile',
+                      'Delivery address',
                       'Amount',
                       'Payment',
                       'Status',
@@ -146,24 +171,28 @@ function OrdersContent() {
                   {orders.slice((current - 1) * 10, current * 10).map((o) => (
                     <tr key={o._id}>
                       <td data-label="Order">
-                        <b>{o.number}</b>
+                        <div className="order-cell-content"><b>{o.number}</b>
                         <small>
                           {o.items.reduce((n, i) => n + i.quantity, 0)} items
-                        </small>
+                        </small></div>
                       </td>
                       <td data-label="Customer">
-                        <b>{o.customer?.name}</b>
-                        <small>{o.customer?.phone}</small>
+                        <div className="order-cell-content"><b>{o.customer?.name || 'Not recorded'}</b>
+                        {o.customer?.phone ? <a className="order-phone" href={'tel:' + String(o.customer.phone).replace(/[^+0-9]/g,'')}>{o.customer.phone}</a> : <small>Not recorded</small>}</div>
+                      </td>
+                      <td data-label="Delivery address" className="order-address-cell">
+                        <div className="order-cell-content"><span>{addressText(o.customer || {}) || 'Not recorded'}</span>
+                        {mapsUrl(o.customer || {}) && <a className="order-map" href={mapsUrl(o.customer || {})} target="_blank" rel="noopener noreferrer"><MapPin size={14}/>{hasGPS(o.customer || {}) ? 'GPS location' : 'Search address'}</a>}</div>
                       </td>
                       <td data-label="Amount">{money(o.total)}</td>
                       <td data-label="Payment">
-                        <Status value={o.paymentStatus} />
-                        <small>COD</small>
+                        <div className="order-cell-content"><Status value={o.paymentStatus} />
+                        <small>COD</small></div>
                       </td>
                       <td data-label="Status">
                         <Status value={o.status} />
                       </td>
-                      <td data-label="Date">{date(o.createdAt)}</td>
+                      <td data-label="Date">{businessDate(o.createdAt)}</td>
                       <td data-label="Actions">
                         <button
                           className="btn outline small"
@@ -249,7 +278,7 @@ function OrderModal({ initial: o, close, refresh }) {
         </div>
         <div>
           <small>Placed on</small>
-          <b>{date(o.createdAt)}</b>
+          <b>{businessDate(o.createdAt)}</b>
         </div>
       </div>
       <div className="order-steps">
@@ -269,16 +298,15 @@ function OrderModal({ initial: o, close, refresh }) {
         ))}
       </div>
       <h3>Customer & delivery address</h3>
-      <p className="order-customer-info">
-        {o.customer?.name} · {o.customer?.phone}
-        <br />
-        {o.customer?.address}, {o.customer?.city}, {o.customer?.state}{' '}
-        {o.customer?.pin}
-        <br />
-        {o.customer?.email}
-        <br />
-        {o.customer?.instructions}
-      </p>
+      <div className="order-customer-info stack">
+        <b>{o.customer?.name || 'Not recorded'}</b>
+        {o.customer?.phone && <a className="order-phone" href={'tel:' + String(o.customer.phone).replace(/[^+0-9]/g,'')}><Phone size={15}/> {o.customer.phone}</a>}
+        <div>{addressText(o.customer || {}) || 'Address not recorded'}</div>
+        {o.customer?.email && <small>{o.customer.email}</small>}
+        {o.customer?.instructions && <small>Delivery notes: {o.customer.instructions}</small>}
+        {mapsUrl(o.customer || {}) && <a className="btn outline small" href={mapsUrl(o.customer || {})} target="_blank" rel="noopener noreferrer"><MapPin size={16}/> {hasGPS(o.customer || {}) ? 'Open GPS location in Google Maps' : 'Search address in Google Maps'}</a>}
+        <small>{hasGPS(o.customer || {}) ? `GPS accuracy: approximately ${o.customer.location.accuracy ?? 'unknown'} m` : 'No GPS location shared. Map search uses the written address.'}</small>
+      </div>
       <h3>
         Ordered products{' '}
         <small>({o.items.reduce((n, i) => n + i.quantity, 0)} packs)</small>
@@ -367,8 +395,8 @@ function OrderModal({ initial: o, close, refresh }) {
             Cancel order
           </button>
         )}
-        <button className="btn outline" onClick={() => window.print()}>
-          Print receipt
+        <button className="btn outline" onClick={() => printOrders([o], `Order ${o.number}`)}>
+          Export order PDF
         </button>
       </div>
       {cancel && (

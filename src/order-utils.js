@@ -1,21 +1,20 @@
+import { businessDay, addressText } from './delivery-utils.js';
 // UI helpers only. The backend remains authoritative for order transitions and totals.
 export function filterOrders(
   rows,
-  { status = '', query = '', from = '', to = '' } = {}
+  { status = '', query = '', from = '', to = '', payment = '' } = {}
 ) {
   const q = query.trim().toLowerCase();
-  const start = from ? new Date(from + 'T00:00:00').getTime() : -Infinity;
-  const end = to ? new Date(to + 'T00:00:00') : null;
-  if (end) end.setDate(end.getDate() + 1);
   return rows.filter(
     (o) =>
       (!status || o.status === status) &&
+      (!payment || o.paymentStatus === payment) &&
       (!q ||
-        `${o.number || ''} ${o.customer?.name || ''} ${o.customer?.phone || ''} ${o.customer?.email || ''}`
+        `${o.number || ''} ${o.customer?.name || ''} ${o.customer?.phone || ''} ${o.customer?.email || ''} ${addressText(o.customer || {})}`
           .toLowerCase()
           .includes(q)) &&
-      (!from || +new Date(o.createdAt) >= start) &&
-      (!end || +new Date(o.createdAt) < +end)
+      (!from || businessDay(o.createdAt) >= from) &&
+      (!to || (businessDay(o.createdAt) && businessDay(o.createdAt) <= to))
   );
 }
 export function orderCounts(rows) {

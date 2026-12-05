@@ -228,7 +228,7 @@ const navItems = [
   [Users, 'Customers', 'customers'],
   [Star, 'Reviews', 'reviews'],
   [Mail, 'Enquiries', 'contacts'],
-  [ChartNoAxesCombined, 'Reports', 'reports'],
+  [ChartNoAxesCombined, 'Analytics', 'reports'],
   [SettingsIcon, 'Store settings', 'settings'],
   [ShieldCheck, 'Administrators', 'administrators'],
 ];

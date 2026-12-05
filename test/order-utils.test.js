@@ -11,16 +11,16 @@ const rows = [
     number: 'BN-1',
     status: 'PLACED',
     customer: { name: 'Example', phone: '1234567890' },
-    createdAt: new Date(2026, 11, 1, 23, 50).toISOString(),
+    createdAt: '2026-12-01T18:20:00Z',
   },
   {
     number: 'BN-2',
     status: 'DELIVERED',
     customer: { name: 'Other' },
-    createdAt: new Date(2026, 11, 2, 0, 5).toISOString(),
+    createdAt: '2026-12-01T18:35:00Z',
   },
 ];
-test('status, search and inclusive local date filter', () => {
+test('status, search and inclusive IST date filter', () => {
   assert.deepEqual(
     filterOrders(rows, {
       status: 'PLACED',

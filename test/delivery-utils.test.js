@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { businessDay, todayOrders, pendingDelivery, mapsUrl, addressText, ordersCsv, csvCell, analytics } from '../src/delivery-utils.js';
+import { orderDocument } from '../src/order-export.js';
+import { filterOrders } from '../src/order-utils.js';
+const customer={name:'Kumar',phone:'9876543210',address:'12 Gandhi Street',area:'Sellur',city:'Madurai',state:'Tamil Nadu',pin:'625001',location:{latitude:9.9,longitude:78.1,accuracy:10}};
+const a={number:'BN-1',createdAt:'2026-12-01T18:29:59Z',status:'CONFIRMED',paymentStatus:'UNPAID',total:10000,subtotal:10000,shipping:0,customer,items:[{name:'Laddu',quantity:2,price:5000,weight:'100 g'}]};
+const b={...a,number:'BN-2',createdAt:'2026-12-01T18:30:00Z',status:'DELIVERED',paymentStatus:'PAID'};
+test('IST midnight and pending delivery filter',()=>{assert.equal(businessDay(a.createdAt),'2026-12-01');assert.equal(businessDay(b.createdAt),'2026-12-02');assert.deepEqual(todayOrders([a,b],new Date(b.createdAt)),[b]);assert.deepEqual(pendingDelivery([a,b]),[a]);});
+test('search area and payment and date together',()=>assert.deepEqual(filterOrders([a,b],{query:'sellur',payment:'UNPAID',from:'2026-12-01',to:'2026-12-01'}),[a]));
+test('GPS maps uses coordinates, fallback uses written address',()=>{assert.match(mapsUrl(customer),/9.9%2C78.1/);assert.match(decodeURIComponent(mapsUrl({...customer,location:null})),/Sellur/);assert.match(addressText(customer),/625001/);assert.equal(mapsUrl({}),'');});
+test('CSV exports addresses, telephone, pack quantities and escapes formulas',()=>{assert.match(ordersCsv([a]),/9876543210/);assert.match(ordersCsv([a]),/Sellur/);assert.match(ordersCsv([a]),/Laddu \(100 g\) x 2/);assert.equal(csvCell(' =1+1'),'"\' =1+1"');});
+test('print document escapes HTML, includes location, items, amounts and Tamil address',()=>{const html=orderDocument([{...a,customer:{...customer,name:'<script>alert(1)</script>',area:'செல்லூர்'}}],'Today');assert.ok(!html.includes('<script>'));assert.match(html,/&lt;script&gt;/);assert.match(html,/செல்லூர்/);assert.match(html,/9876543210/);assert.match(html,/GPS location/);assert.match(html,/COD to collect/);});
+test('analytics excludes cancelled order revenue and quantities',()=>{const r=analytics([a,b,{...b,status:'CANCELLED'}]);assert.equal(r.days[1][1].orders,2);assert.equal(r.days[1][1].collected,10000);assert.equal(r.products[0][1],4);});
